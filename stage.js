@@ -386,7 +386,7 @@ const fd=d=>{if(!d)return '';const x=new Date(d+'T00:00:00');return `${x.getFull
 function welcomeSlides(m){const sp=m.speaker||{},L=[];
   L.push({t:'brand',ss:`Season 1 · Session 0${m.n}`,wh:[fd(m.date),sp.name?`${sp.name} ${(sp.role||'').split(' ').pop()}`:''].filter(Boolean).join('  ·  ')});
   const nm=t=>(t||'').replace(/\s*\([가-힣]{3}\)/g,'').trim(),tt=(m.timetable||[]).filter(r=>r.pub!==false&&(r.title||'').trim()).map(r=>({t:r.t,title:nm(r.title),note:nm(r.note)}));if(tt.length)L.push({t:'tt',rows:tt});
-  L.push({t:'pr',eyebrow:'Off the record',title:`이 자리에서 오간 이야기는<br><span class="gold">이 자리에</span> 남겨 둡니다`,sub:'연사와 참가자 모두 솔직하게 이야기할 수 있도록<br>오늘의 이야기는 외부에 기록하거나 공개하지 않습니다.'});
+  L.push({t:'pr',eyebrow:'Off the record',title:`이 자리에서 오간 이야기는<br><span class="gold">이 자리에</span> 남겨 둡니다`,sub:'연사와 참가자 모두 솔직하게 이야기할 수 있도록<br>오늘의 이야기는 외부에 공개하지 않습니다.'});
   if(m.live)L.push({t:'qrn'});
   const nt=(m.notes||[]).filter(Boolean);if(nt.length)L.push({t:'nt',eyebrow:'Notice',title:'안내',items:nt});
   return L;}
