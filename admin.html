@@ -910,12 +910,12 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
   <div class="mn-head"><div><div class="eyebrow">Budget</div><h2 class="title" style="margin:0">예산 관리</h2></div><button class="mn-btn ghost" onclick="edit('seasons',null,{season_no:Math.max(0,...(D.seasons||[]).map(x=>x.season_no))+1})">+ 새 시즌</button></div>
   <div id="bdSum"></div>
   <div id="bdPlan"></div>
-  <h3 class="bd-h">회비 내역 <small>확정 = 입금 완료 · 확정으로 바꾼 날이 입금일로 자동 기록됩니다 (수정 가능)</small></h3>
-  <div class="tbl-wrap"><table class="tbl" id="v-dues"></table></div>
-  <div class="mn-head" style="margin-top:2.5rem"><h3 class="bd-h" style="margin:0">지출 내역 <small>세션별</small></h3><button class="mn-btn" onclick="edit('fees',null,feeSess?{salon_no:feeSess}:{})">+ 지출 추가</button></div>
+  <div class="mn-head" style="margin-top:2.2rem"><h3 class="bd-h" style="margin:0">지출 내역 <small>세션별</small></h3><button class="mn-btn" onclick="edit('fees',null,feeSess?{salon_no:feeSess}:{})">+ 지출 추가</button></div>
   <div class="ss" id="v-fss"></div>
   <p class="note">사례비 기준: <b id="feeRule">—</b> · 기준 변경은 결정 기록에 '사례비'로 남겨 주세요.</p>
   <div class="tbl-wrap"><table class="tbl" id="v-fees"></table></div>
+  <h3 class="bd-h" style="margin-top:2.5rem">회비 내역 <small>확정 = 입금 완료 · 확정으로 바꾼 날이 입금일로 자동 기록됩니다 (수정 가능)</small></h3>
+  <div class="tbl-wrap"><table class="tbl" id="v-dues"></table></div>
 </div></section></div>
 
 
