@@ -560,6 +560,10 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
 #v-dues input[type=date]{font:inherit;font-size:.82rem;padding:.2rem .35rem;border:1px solid var(--bd);border-radius:6px;background:#fff}
 #v-dues tr.refund td{color:var(--tl)}
 #v-fees tr.hold td{color:var(--tl)}
+#v-fees tr.sg td{background:#F4F1EA;font-weight:700;border-top:2px solid var(--bd)}#v-fees tr.sg td small{font-weight:500;color:var(--tl);margin-left:.6rem}
+.ss{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:0 0 1rem}
+.ss button{text-align:left;border:1px solid var(--bd);background:#fff;border-radius:10px;padding:.7rem .9rem;font:inherit;cursor:pointer}
+.ss button.on{border-color:#141414;box-shadow:inset 0 0 0 1px #141414}.ss small{display:block;font-size:.74rem;color:var(--tl)}.ss b{font-size:1.15rem}.ss em{font-style:normal;font-size:.74rem;color:var(--tl);display:block}
 .ecat{display:inline-block;font-size:.74rem;font-weight:700;padding:.1rem .5rem;border-radius:4px;background:rgba(20,20,20,.07)}
 @media(max-width:700px){.bd-kpi{grid-template-columns:1fr 1fr}.bd-kpi b{font-size:1.3rem}}
 /* 수입 및 지출 전망 */
@@ -908,7 +912,8 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
   <div id="bdPlan"></div>
   <h3 class="bd-h">회비 내역 <small>확정 = 입금 완료 · 확정으로 바꾼 날이 입금일로 자동 기록됩니다 (수정 가능)</small></h3>
   <div class="tbl-wrap"><table class="tbl" id="v-dues"></table></div>
-  <div class="mn-head" style="margin-top:2.5rem"><h3 class="bd-h" style="margin:0">지출 내역</h3><button class="mn-btn" onclick="edit('fees')">+ 지출 추가</button></div>
+  <div class="mn-head" style="margin-top:2.5rem"><h3 class="bd-h" style="margin:0">지출 내역 <small>세션별</small></h3><button class="mn-btn" onclick="edit('fees',null,feeSess?{salon_no:feeSess}:{})">+ 지출 추가</button></div>
+  <div class="ss" id="v-fss"></div>
   <p class="note">사례비 기준: <b id="feeRule">—</b> · 기준 변경은 결정 기록에 '사례비'로 남겨 주세요.</p>
   <div class="tbl-wrap"><table class="tbl" id="v-fees"></table></div>
 </div></section></div>
@@ -948,7 +953,7 @@ const T={
     {k:'contact',l:'연락처 / 컨택 경로'},{k:'memo',l:'섭외 메모',t:'area'},{k:'photo_url',l:'사진 URL (홈페이지 노출용)'},
     {k:'sort_order',l:'정렬 순서',t:'num',half:1},{k:'is_public',l:'홈페이지에 공개',t:'chk',half:1}]},
   fees:{tbl:'otr_fees',name:'지출',fields:[
-    {k:'category',l:'구분',t:'sel',opts:EXP_CATS,req:1,half:1},{k:'salon_no',l:'회차 (해당 시)',t:'sel',opts:SALONS,num:1,half:1},
+    {k:'category',l:'구분',t:'sel',opts:EXP_CATS,req:1,half:1},{k:'salon_no',l:'세션 (비우면 시즌 공통)',t:'sel',opts:SALONS,num:1,half:1},
     {k:'speaker',l:'대상 / 내용',list:'spNames',ph:'예) 강남구 대표 / 장소 대관 / 조찬 케이터링'},
     {k:'fee',l:'금액 (만원)',t:'num',half:1,def:30},{k:'gift',l:'Gift (만원, 사례비일 때)',t:'num',half:1,def:10},
     {k:'status',l:'지급 상태',t:'sel',opts:['지급 예정','지급 완료','보류'],half:1},{k:'paid_date',l:'지급일',t:'date',half:1},{k:'memo',l:'메모',t:'area'}]},
@@ -1141,7 +1146,7 @@ async function appCopy(kind){
   try{await navigator.clipboard.writeText(t);}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
   $('selMsg').textContent=`${L.length}명 복사됨`;setTimeout(()=>$('selMsg').textContent='',2000);
 }
-const JR_PRICE=12,isJr=r=>/주니어/.test(r.pass||'');
+let feeSess=0;const JR_PRICE=12,isJr=r=>/주니어/.test(r.pass||'');
 function budget(){
   const s=(D.seasons||[]).find(x=>x.season_no===SEASON)||{};
   const dues=(D.apps||[]).filter(r=>inS(r)&&(r.status==='확정'||(r.status==='취소'&&r.paid_date))).sort((a,b)=>(a.paid_date||'9').localeCompare(b.paid_date||'9'));
@@ -1557,13 +1562,17 @@ const RENDER={
       <td><input type="checkbox" ${r.refunded?'checked':''} onchange="appUpdate('${r.id}',{new_refunded:this.checked})"></td></tr>`).join('')
       ||'<tr><td colspan="7" style="text-align:center;color:var(--tl);padding:2rem">확정(입금 완료)된 참가자가 없습니다. 명단 탭에서 상태를 확정으로 바꾸면 여기에 나타납니다.</td></tr>'
     }</tbody>`;
-    const L=B.fees.sort((a,b)=>(a.salon_no||9)-(b.salon_no||9)||b.created_at.localeCompare(a.created_at));
-    const sum=k=>L.filter(r=>r.status!=='보류').reduce((t,r)=>t+(r[k]||0),0);
-    $('v-fees').innerHTML=`<thead><tr><th>구분</th><th>회차</th><th>대상 / 내용</th><th>금액</th><th>Gift</th><th>합계</th><th>상태</th><th>지급일</th><th>메모</th><th></th></tr></thead><tbody>${
-      L.map(r=>`<tr class="${r.status==='보류'?'hold':''}"><td class="nw"><span class="ecat">${esc(r.category||'사례비')}</span></td><td class="nw">${salonL(r.salon_no)}</td><td><b>${esc(r.speaker)}</b></td><td class="nw">${won(r.fee)}</td><td class="nw">${r.gift?won(r.gift):'—'}</td><td class="nw">${won((r.fee||0)+(r.gift||0))}</td>
+    const amt=r=>r.status==='보류'?0:(r.fee||0)+(r.gift||0),G=[...SALONS.map(x=>x.v),0];
+    const of=g=>B.fees.filter(r=>(r.salon_no||0)===g).sort((a,b)=>b.created_at.localeCompare(a.created_at)),tot=L=>L.reduce((t,r)=>t+amt(r),0),pd=L=>L.filter(r=>r.status==='지급 완료').reduce((t,r)=>t+amt(r),0);
+    const gl=g=>g?salonL(g):'시즌 공통';
+    $('v-fss').innerHTML=[['',B.fees,'전체'],...G.filter(g=>g||of(0).length).map(g=>[g,of(g),gl(g)])].map(([g,L,l])=>`<button class="${(feeSess||'')===g?'on':''}" onclick="feeSess=${g||0};RENDER.fees()"><small>${l}</small><b>${won(tot(L))}원</b><em>${L.length}건 · 지급 완료 ${won(pd(L))}</em></button>`).join('');
+    const show=G.filter(g=>!feeSess||g===feeSess).filter(g=>of(g).length||(g&&(feeSess===g)));
+    const row=r=>`<tr class="${r.status==='보류'?'hold':''}"><td class="nw"><span class="ecat">${esc(r.category||'사례비')}</span></td><td><b>${esc(r.speaker)}</b></td><td class="nw">${won(r.fee)}</td><td class="nw">${r.gift?won(r.gift):'—'}</td><td class="nw">${won((r.fee||0)+(r.gift||0))}</td>
       <td><select onchange="feeStatus('${r.id}',this.value)">${['지급 예정','지급 완료','보류'].map(o=>`<option ${o===r.status?'selected':''}>${o}</option>`).join('')}</select></td>
-      <td class="nw">${r.paid_date||'—'}</td><td>${esc(r.memo)}</td><td><button class="lnk" onclick="edit('fees','${r.id}')">수정</button></td></tr>`).join('')||'<tr><td colspan="10" style="text-align:center;color:var(--tl);padding:2rem">기록된 지출이 없습니다.</td></tr>'
-    }</tbody>${L.length?`<tfoot><tr><td colspan="3">합계 (보류 제외)</td><td>${won(sum('fee'))}</td><td>${won(sum('gift'))}</td><td>${won(sum('fee')+sum('gift'))}</td><td colspan="4">지급 완료 ${won(B.paid)}</td></tr></tfoot>`:''}`;
+      <td class="nw">${r.paid_date||'—'}</td><td>${esc(r.memo)}</td><td><button class="lnk" onclick="edit('fees','${r.id}')">수정</button></td></tr>`;
+    const body=show.map(g=>{const L=of(g);return `<tr class="sg"><td colspan="4">${gl(g)}<small>${L.length}건</small></td><td class="nw">${won(tot(L))}</td><td colspan="3"><small style="margin:0">지급 완료 ${won(pd(L))}</small></td><td><button class="lnk" onclick="edit('fees',null,${g?`{salon_no:${g}}`:'{}'})">+ 추가</button></td></tr>${L.map(row).join('')||'<tr><td colspan="9" style="text-align:center;color:var(--tl);padding:1rem">기록된 지출이 없습니다.</td></tr>'}`;}).join('');
+    const all=feeSess?of(feeSess):B.fees;
+    $('v-fees').innerHTML=`<thead><tr><th>구분</th><th>대상 / 내용</th><th>금액</th><th>Gift</th><th>합계</th><th>상태</th><th>지급일</th><th>메모</th><th></th></tr></thead><tbody>${body||'<tr><td colspan="9" style="text-align:center;color:var(--tl);padding:2rem">기록된 지출이 없습니다. 세션을 고르고 「+ 지출 추가」를 눌러 주세요.</td></tr>'}</tbody>${all.length?`<tfoot><tr><td colspan="4">${feeSess?gl(feeSess):'시즌'} 합계 (보류 제외)</td><td>${won(tot(all))}</td><td colspan="4">지급 완료 ${won(pd(all))}</td></tr></tfoot>`:''}`;
   },
   seasons(){
     const L=[...(D.seasons||[])].sort((a,b)=>a.season_no-b.season_no);
