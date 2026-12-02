@@ -1272,18 +1272,32 @@ async function loadAll(){
   try{renderRun()}catch(e){}
 }
 
-function recSub(k){if(!document.getElementById('sub-'+k))k='notes';
+function recSub(k,quiet){if(!document.getElementById('sub-'+k))k='notes';
   document.querySelectorAll('#recNav button').forEach(b=>b.classList.toggle('on',b.dataset.sub===k));
   document.querySelectorAll('.rec-sub').forEach(d=>d.classList.toggle('on',d.id==='sub-'+k));
-  try{sessionStorage.setItem('otr_sub',k)}catch(e){}}
-/* 탭 */
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  try{sessionStorage.setItem('otr_sub',k)}catch(e){}
+  if(!quiet)setHash(true);}
+/* 탭 — 주소 끝 해시(#/apps, #/notes/ops)에 현재 탭을 남겨 새로고침·뒤로가기·링크 공유가 되게 함 */
+function showTab(t){
+  const b=document.querySelector(`#tabs [data-tab="${t}"]`);if(!b)return false;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));
-  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));
-  try{sessionStorage.setItem('otr_tab',b.dataset.tab)}catch(e){}
-  scrollTo(0,0);
-});
-try{let t=sessionStorage.getItem('otr_tab');if(t==='schedule')t='speakers';if(['actions','decisions','plan'].includes(t)){recSub(t);t='notes';}else recSub(sessionStorage.getItem('otr_sub')||'actions');if(t)document.querySelector(`#tabs [data-tab="${t}"]`)?.click();}catch(e){}
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));
+  try{sessionStorage.setItem('otr_tab',t)}catch(e){}
+  return true;}
+function tabHash(){const t=document.querySelector('#tabs button.on')?.dataset.tab||'notes';
+  return '#/'+t+(t==='notes'?'/'+(document.querySelector('#recNav button.on')?.dataset.sub||'actions'):'');}
+function setHash(push){const h=tabHash();if(location.hash===h)return;
+  if(push)location.hash=h;else try{history.replaceState(null,'',h)}catch(e){}}
+function fromHash(){
+  const m=location.hash.match(/^#\/([\w-]+)(?:\/([\w-]+))?/);if(!m)return false;
+  let t=m[1],s=m[2];if(t==='schedule')t='speakers';
+  if(['actions','ops','decisions','plan'].includes(t)){s=t;t='notes';}
+  if(!document.querySelector(`#tabs [data-tab="${t}"]`))return false;
+  if(t==='notes'&&s)recSub(s,true);
+  showTab(t);return true;}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{showTab(b.dataset.tab);setHash(true);scrollTo(0,0);});
+addEventListener('hashchange',()=>{if(location.hash===tabHash())return;if(fromHash())scrollTo(0,0);setHash(false);});
+try{if(!fromHash()){let t=sessionStorage.getItem('otr_tab');if(t==='schedule')t='speakers';if(['actions','decisions','plan'].includes(t)){recSub(t,true);t='notes';}else recSub(sessionStorage.getItem('otr_sub')||'actions',true);if(t)showTab(t);}setHash(false);}catch(e){}
 
 /* 공통 편집 모달 */
 function field(f,v){
