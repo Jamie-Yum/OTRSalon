@@ -1282,6 +1282,8 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.tab));
   try{sessionStorage.setItem('otr_tab',b.dataset.tab)}catch(e){}
   scrollTo(0,0);
+  /* 명단·예산 탭을 열 때마다 최신 명단을 다시 불러옴 (다른 운영진이 바꾼 내용 반영) */
+  if(PW&&['apps','fees'].includes(b.dataset.tab)){loadApps().catch(()=>{});if(b.dataset.tab==='fees')load('fees').catch(()=>{});}
 });
 try{let t=sessionStorage.getItem('otr_tab');if(t==='schedule')t='speakers';if(['actions','decisions','plan'].includes(t)){recSub(t);t='notes';}else recSub(sessionStorage.getItem('otr_sub')||'actions');if(t)document.querySelector(`#tabs [data-tab="${t}"]`)?.click();}catch(e){}
 
