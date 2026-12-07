@@ -955,7 +955,7 @@ const T={
   fees:{tbl:'otr_fees',name:'지출',fields:[
     {k:'category',l:'구분',t:'sel',opts:EXP_CATS,req:1,half:1},{k:'salon_no',l:'세션 (비우면 시즌 공통)',t:'sel',opts:SALONS,num:1,half:1},
     {k:'speaker',l:'대상 / 내용',list:'spNames',ph:'예) 강남구 대표 / 장소 대관 / 조찬 케이터링'},
-    {k:'fee',l:'금액 (만원)',t:'num',half:1,def:30},{k:'gift',l:'Gift (만원, 사례비일 때)',t:'num',half:1,def:10},
+    {k:'fee',l:'금액 (원)',t:'num',half:1,ph:'예) 300000'},{k:'gift',l:'Gift (원, 사례비일 때)',t:'num',half:1,ph:'예) 100000'},
     {k:'status',l:'지급 상태',t:'sel',opts:['지급 예정','지급 완료','보류'],half:1},{k:'paid_date',l:'지급일',t:'date',half:1},{k:'memo',l:'메모',t:'area'}]},
   actions:{tbl:'otr_actions',name:'할 일',fields:[
     {k:'category',l:'카테고리',t:'sel',opts:ACT_CATS,half:1,def:'기타'},{k:'status',l:'상태',t:'sel',opts:ACT_STATUS,half:1,def:'미착수'},
@@ -1150,7 +1150,7 @@ let feeSess=0;const JR_PRICE=12,isJr=r=>/주니어/.test(r.pass||'');
 function budget(){
   const s=(D.seasons||[]).find(x=>x.season_no===SEASON)||{};
   const dues=(D.apps||[]).filter(r=>inS(r)&&(r.status==='확정'||(r.status==='취소'&&r.paid_date))).sort((a,b)=>(a.paid_date||'9').localeCompare(b.paid_date||'9'));
-  const fee=r=>isJr(r)?JR_PRICE:(s.price||0);
+  const fee=r=>(isJr(r)?JR_PRICE:(s.price||0))*1e4;
   const n=dues.filter(r=>r.status==='확정'&&!r.refunded).length,inc=dues.filter(r=>!r.refunded).reduce((t,r)=>t+fee(r),0);
   const fees=(D.fees||[]).filter(inS),amt=r=>(r.fee||0)+(r.gift||0);
   return {s,dues,n,inc,fee,fees,out:fees.filter(r=>r.status!=='보류').reduce((t,r)=>t+amt(r),0),paid:fees.filter(r=>r.status==='지급 완료').reduce((t,r)=>t+amt(r),0)};
@@ -1501,7 +1501,7 @@ const RENDER={
     if(appSort.k){const val=r=>appSort.k==='status'?APP_STATUS.indexOf(r.status):(r[appSort.k]||'').trim();
       L.sort((a,b)=>{const x=val(a),y=val(b);const c=typeof x==='number'?x-y:x.localeCompare(y,'ko');return (c||b.created_at.localeCompare(a.created_at)*appSort.d)*appSort.d;});}
     const cnt=all.reduce((o,r)=>{const k=r.pass.split(' (')[0];o[k]=(o[k]||0)+1;return o;},{});
-    $('appCount').textContent=all.length?`총 ${all.length}건 · `+Object.entries(cnt).map(([k,v])=>`${k} ${v}`).join(' · ')+(()=>{const b=budget();return ` · 확정 ${b.n}명 · 회비 ${b.inc}만원`})():'';
+    $('appCount').textContent=all.length?`총 ${all.length}건 · `+Object.entries(cnt).map(([k,v])=>`${k} ${v}`).join(' · ')+(()=>{const b=budget();return ` · 확정 ${b.n}명 · 회비 ${b.inc.toLocaleString()}원`})():'';
     if(D.fees)RENDER.fees();
     {const ap=(n,k)=>all.filter(r=>(r[k]||{})[n]&&r.status!=='취소').length;
      $('apSum').innerHTML=`<b>세션 참석</b>${[1,2,3,4].map(n=>`<button class="${n===apSess?'on':''}" onclick="apSess=${n};RENDER.apps()">S0${n} <em>1부 ${ap(n,'attend')} · 2부 ${ap(n,'after_party')}</em></button>`).join('')}<button class="lnk" onclick="apCopy('attend')">S0${apSess} 1부 명단 복사</button><button class="lnk" onclick="apCopy()">2부 명단 복사</button><span id="apMsg"></span>`;}
@@ -1545,14 +1545,14 @@ const RENDER={
   fees(){
     const rule=(D.decisions||[]).filter(d=>d.category==='사례비').sort((a,b)=>b.decided_date.localeCompare(a.decided_date))[0];
     $('feeRule').textContent=rule?`${rule.content} (${rule.decided_date})`:'결정 기록에 사례비 기준이 없습니다';
-    const B=budget(),S=B.s,won=v=>(v||0).toLocaleString()+'만';
+    const B=budget(),S=B.s,won=v=>(v||0).toLocaleString()+'원';
     $('bdSum').innerHTML=`<div class="bd-card">
-      <div class="bd-top"><div><b>${esc(S.name||'Season '+SEASON)}</b><span>${S.start_date?S.start_date.replace(/-/g,'.')+' ~ '+(S.end_date||'').replace(/-/g,'.'):'기간 미정'} · 시즌권 ${S.price!=null?won(S.price)+'원':'가격 미정'}${S.capacity?` · 정원 ${S.capacity}명`:''}</span></div>${S.id?`<button class="lnk" onclick="edit('seasons','${S.id}')">시즌 설정</button>`:`<button class="lnk" onclick="edit('seasons',null,{season_no:SEASON,name:'Season '+SEASON})">시즌 정보 입력</button>`}</div>
+      <div class="bd-top"><div><b>${esc(S.name||'Season '+SEASON)}</b><span>${S.start_date?S.start_date.replace(/-/g,'.')+' ~ '+(S.end_date||'').replace(/-/g,'.'):'기간 미정'} · 시즌권 ${S.price!=null?S.price+'만원':'가격 미정'}${S.capacity?` · 정원 ${S.capacity}명`:''}</span></div>${S.id?`<button class="lnk" onclick="edit('seasons','${S.id}')">시즌 설정</button>`:`<button class="lnk" onclick="edit('seasons',null,{season_no:SEASON,name:'Season '+SEASON})">시즌 정보 입력</button>`}</div>
       <div class="bd-kpi">
         <div><small>확정 인원</small><b>${B.n}<i>명${S.capacity?' / '+S.capacity:''}</i></b></div>
-        <div><small>회비 수입</small><b>${won(B.inc)}<i>원</i></b></div>
-        <div><small>지출 <em>(지급 완료 ${won(B.paid)}원)</em></small><b>${won(B.out)}<i>원</i></b></div>
-        <div class="${B.inc-B.out<0?'neg':''}"><small>잔액</small><b>${won(B.inc-B.out)}<i>원</i></b></div>
+        <div><small>회비 수입</small><b>${won(B.inc)}</b></div>
+        <div><small>지출 <em>(지급 완료 ${won(B.paid)})</em></small><b>${won(B.out)}</b></div>
+        <div class="${B.inc-B.out<0?'neg':''}"><small>잔액</small><b>${won(B.inc-B.out)}</b></div>
       </div></div>`;
     $('bdPlan').innerHTML=bpHtml();
     $('v-dues').innerHTML=`<thead><tr><th>이름</th><th>소속 / 역할</th><th>초대자</th><th>상태</th><th>금액</th><th>입금일</th><th>환불</th></tr></thead><tbody>${
@@ -1565,7 +1565,7 @@ const RENDER={
     const amt=r=>r.status==='보류'?0:(r.fee||0)+(r.gift||0),G=[...SALONS.map(x=>x.v),0];
     const of=g=>B.fees.filter(r=>(r.salon_no||0)===g).sort((a,b)=>b.created_at.localeCompare(a.created_at)),tot=L=>L.reduce((t,r)=>t+amt(r),0),pd=L=>L.filter(r=>r.status==='지급 완료').reduce((t,r)=>t+amt(r),0);
     const gl=g=>g?salonL(g):'시즌 공통';
-    $('v-fss').innerHTML=[['',B.fees,'전체'],...G.filter(g=>g||of(0).length).map(g=>[g,of(g),gl(g)])].map(([g,L,l])=>`<button class="${(feeSess||'')===g?'on':''}" onclick="feeSess=${g||0};RENDER.fees()"><small>${l}</small><b>${won(tot(L))}원</b><em>${L.length}건 · 지급 완료 ${won(pd(L))}</em></button>`).join('');
+    $('v-fss').innerHTML=[['',B.fees,'전체'],...G.filter(g=>g||of(0).length).map(g=>[g,of(g),gl(g)])].map(([g,L,l])=>`<button class="${(feeSess||'')===g?'on':''}" onclick="feeSess=${g||0};RENDER.fees()"><small>${l}</small><b>${won(tot(L))}</b><em>${L.length}건 · 지급 완료 ${won(pd(L))}</em></button>`).join('');
     const show=G.filter(g=>!feeSess||g===feeSess).filter(g=>of(g).length||(g&&(feeSess===g)));
     const row=r=>`<tr class="${r.status==='보류'?'hold':''}"><td class="nw"><span class="ecat">${esc(r.category||'사례비')}</span></td><td><b>${esc(r.speaker)}</b></td><td class="nw">${won(r.fee)}</td><td class="nw">${r.gift?won(r.gift):'—'}</td><td class="nw">${won((r.fee||0)+(r.gift||0))}</td>
       <td><select onchange="feeStatus('${r.id}',this.value)">${['지급 예정','지급 완료','보류'].map(o=>`<option ${o===r.status?'selected':''}>${o}</option>`).join('')}</select></td>
