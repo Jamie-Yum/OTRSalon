@@ -789,6 +789,7 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
 #v-mbt .ic:hover{background:#FBEDED;color:#A12A2A}#v-mbt .ic svg{width:17px;height:17px;pointer-events:none}
 #v-mbt td:last-child{text-align:right;width:1%}
 .mb-g{margin-top:.6rem}
+.h-up{display:flex;align-items:center;gap:.75rem;margin-top:.6rem;flex-wrap:wrap}.h-up span{font-size:.8rem;color:var(--tl)}
 </style></head><body>
 <div class="gate" id="gate"><div class="gate-box">
   <h2><span class="lg">OFF&nbsp;<span class="the">THE</span>&nbsp;RECORD SALON</span><small>ADMIN</small></h2>
@@ -841,7 +842,8 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
       <div class="site-form">
         <div><label>배경 유형</label>
           <div class="seg" id="hType"><button data-v="none" class="on">없음</button><button data-v="image">사진</button><button data-v="video">영상</button></div></div>
-        <div id="hImgRow"><label>사진 URL</label><input id="h_image" placeholder="https://… .jpg / .webp (가로 1920px 이상 권장)"></div>
+        <div id="hImgRow"><label>사진 URL</label><input id="h_image" placeholder="https://… .jpg / .webp (가로 1920px 이상 권장)">
+          <div class="h-up"><label class="mn-btn ghost" style="margin:0;cursor:pointer">사진 파일 올리기<input type="file" accept="image/*" id="h_file" hidden onchange="heroFile(this)"></label><span id="hUpTxt">URL 대신 내 컴퓨터의 사진을 올릴 수 있습니다 (가로 2400px로 자동 축소)</span></div></div>
         <div id="hVidRow" style="display:none"><label>영상 URL</label><input id="h_video" placeholder="https://… .mp4 (소리 없이 자동 반복 재생, 10~20초 / 10MB 이하 권장)">
           <label style="margin-top:.75rem">포스터 이미지 URL <small style="font-weight:400">(영상 로딩 전·재생 불가 시 표시, 선택)</small></label><input id="h_poster" placeholder="https://… .jpg"></div>
         <div class="mn-row" style="grid-template-columns:1fr 1fr">
@@ -1471,26 +1473,34 @@ function appCsv(){
 }
 /* 홈페이지 설정 — 히어로 배경 */
 let HERO={type:'none',image:'',video:'',poster:'',dim:60,pos:'center'};
-function heroForm(){return {type:$('hType').querySelector('.on').dataset.v,image:$('h_image').value.trim(),video:$('h_video').value.trim(),poster:$('h_poster').value.trim(),dim:Number($('h_dim').value),pos:$('h_pos').value};}
+/* 사진 파일 올리기: 축소 후 저장 시 otr_files(hero)에 넣고 설정에는 upload 시각만 기록 */
+let heroUp=null,heroUpSrc='';
+function heroFile(inp){const f=inp.files[0];inp.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const w=Math.min(2400,im.naturalWidth),h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);
+    const d=c.toDataURL('image/jpeg',.82);heroUp={name:f.name,b64:d.split(',')[1]};heroUpSrc=d;$('h_image').value='';
+    $('hUpTxt').textContent=`${f.name} · ${Math.round(d.length*.75/1024)}KB — 저장을 눌러야 반영됩니다`;heroPrev();};
+  im.onerror=()=>{URL.revokeObjectURL(u);alert('사진을 읽을 수 없습니다.');};im.src=u;}
+function heroForm(){return {type:$('hType').querySelector('.on').dataset.v,image:$('h_image').value.trim(),upload:$('h_image').value.trim()?null:(heroUp?Date.now():HERO.upload||null),video:$('h_video').value.trim(),poster:$('h_poster').value.trim(),dim:Number($('h_dim').value),pos:$('h_pos').value};}
 function heroFill(h){HERO={...HERO,...h};$('hType').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===HERO.type));$('h_image').value=HERO.image||'';$('h_video').value=HERO.video||'';$('h_poster').value=HERO.poster||'';$('h_dim').value=HERO.dim??60;$('h_pos').value=HERO.pos||'center';heroPrev();}
 function heroPrev(){
   const h=heroForm();$('hDimV').textContent=h.dim;$('hImgRow').style.display=h.type==='image'?'':'none';$('hVidRow').style.display=h.type==='video'?'':'none';
   const pv=$('hPrev');pv.style.setProperty('--hero-dim',h.dim/100);pv.style.setProperty('--hero-pos',h.pos);
   const m=$('hPrevMedia');
-  if(h.type==='image'&&h.image)m.innerHTML=`<img src="${esc(h.image)}" alt="">`;
+  const isrc=h.image||(h.upload?heroUpSrc:'');if(h.type==='image'&&isrc)m.innerHTML=`<img src="${esc(isrc)}" alt="">`;
   else if(h.type==='video'&&h.video)m.innerHTML=`<video src="${esc(h.video)}" ${h.poster?`poster="${esc(h.poster)}"`:''} autoplay muted loop playsinline></video>`;
   else m.innerHTML='';
 }
 $('hType').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));heroPrev();});
 ['h_image','h_video','h_poster','h_dim','h_pos'].forEach(id=>$(id).addEventListener('input',heroPrev));
-async function loadSite(){const r=await fetch(SU+'/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);const st=await r.json();if(st&&st.hero)heroFill(st.hero);const o=!!(st&&st.apply&&st.apply.open);$('applyOpen').checked=o;$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}
+async function loadSite(){const r=await fetch(SU+'/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);const st=await r.json();if(st&&st.hero){if(st.hero.upload&&!st.hero.image){try{const b=await (await fetch(SU+'/rest/v1/rpc/otr_public_hero',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'})).json();if(b){heroUpSrc='data:image/jpeg;base64,'+b;$('hUpTxt').textContent='올린 사진 사용 중';}}catch(e){}}heroFill(st.hero);}const o=!!(st&&st.apply&&st.apply.open);$('applyOpen').checked=o;$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}
 async function setApplyOpen(el){const o=el.checked;try{await rpc('otr_set_setting',{skey:'apply',sval:{open:o}});$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}catch(e){el.checked=!o;alert('저장 실패: '+e.message);}}
 async function saveHero(){
   const h=heroForm();
-  if(h.type==='image'&&!h.image)return alert('사진 URL을 입력해 주세요.');
+  if(h.type==='image'&&!h.image&&!h.upload)return alert('사진 URL을 입력하거나 사진 파일을 올려 주세요.');
   if(h.type==='video'&&!h.video)return alert('영상 URL을 입력해 주세요.');
   $('hSave').disabled=true;$('hMsg').textContent='저장 중…';
-  try{await rpc('otr_set_setting',{skey:'hero',sval:h});HERO=h;$('hMsg').textContent='저장되었습니다. 홈페이지에 바로 반영됩니다.';}
+  try{if(h.type==='image'&&!h.image&&heroUp){await rpc('otr_file_put',{season:0,salon:0,fkind:'hero',fname:heroUp.name,data:heroUp.b64});heroUp=null;$('hUpTxt').textContent='올린 사진 사용 중';}
+    await rpc('otr_set_setting',{skey:'hero',sval:h});HERO=h;$('hMsg').textContent='저장되었습니다. 홈페이지에 바로 반영됩니다.';}
   catch(e){$('hMsg').textContent='';alert('저장 실패: '+e.message);}
   $('hSave').disabled=false;
 }

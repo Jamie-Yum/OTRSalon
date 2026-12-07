@@ -806,8 +806,13 @@ function applyHero(h){
   let el=null;
   if(h.type==='video'&&h.video){el=document.createElement('video');el.src=h.video;if(h.poster)el.poster=h.poster;el.autoplay=true;el.muted=true;el.loop=true;el.playsInline=true;el.setAttribute('playsinline','');el.addEventListener('loadeddata',()=>box.classList.add('on'));el.addEventListener('error',()=>{if(h.poster){box.innerHTML='';const im=new Image();im.src=h.poster;im.onload=()=>box.classList.add('on');box.appendChild(im);}});}
   else if(h.type==='image'&&h.image){el=new Image();el.src=h.image;el.alt='';el.onload=()=>box.classList.add('on');}
+  else if(h.type==='image'&&h.upload){heroUpload(h.upload).then(src=>{if(!src)return;const im=new Image();im.src=src;im.alt='';im.onload=()=>box.classList.add('on');box.innerHTML='';box.appendChild(im);});return;}
   if(el){box.innerHTML='';box.appendChild(el);}
 }
+/* 관리자가 올린 사진: 같은 사진이면 브라우저에 저장해 둔 것을 씀 */
+async function heroUpload(v){const k='otr_hero_'+v;try{const c=localStorage.getItem(k);if(c)return c;}catch(e){}
+  try{const r=await fetch(SU+'/rest/v1/rpc/otr_public_hero',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'});const b=r.ok?await r.json():null;if(!b)return '';
+    const src='data:image/jpeg;base64,'+b;try{Object.keys(localStorage).filter(x=>x.startsWith('otr_hero_')).forEach(x=>localStorage.removeItem(x));localStorage.setItem(k,src);}catch(e){}return src;}catch(e){return '';}}
 fetch(SU+'/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'})
   .then(r=>r.ok?r.json():{}).then(st=>{if(!st)return;applyHero(st.hero);if(st.apply&&st.apply.open)applyOpen();}).catch(()=>{});
 
