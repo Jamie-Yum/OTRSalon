@@ -677,6 +677,12 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
 .tt-row .tt-t{font-variant-numeric:tabular-nums;text-align:center}
 .tt-row .tt-n{margin-top:.3rem;font-size:.8rem;color:var(--ts)}
 .tt-btn{display:flex;gap:.1rem}
+.site-form input[type=email],.site-form input[type=password]{width:100%;padding:.7rem 1rem;border:1px solid var(--bd);border-radius:var(--r-sm);font:inherit;font-size:.9rem;background:var(--bg)}
+.nt-card{margin-bottom:1.25rem}.nt-list{margin:.9rem 0;display:flex;flex-wrap:wrap;gap:.5rem}
+.nt-chip{display:inline-flex;align-items:center;gap:.4rem;padding:.35rem .5rem .35rem .85rem;border:1px solid var(--bd);border-radius:99px;font-size:.88rem}
+.nt-chip button{border:0;background:none;color:var(--tl);cursor:pointer;font-size:1rem;line-height:1}
+.nt-add{display:flex;gap:.5rem}.nt-add input{flex:1}.nt-adv{margin-top:1rem}.nt-adv summary{cursor:pointer;font-size:.85rem;color:var(--tl)}
+.nt-adv .site-form{margin-top:.75rem}.nt-on{font-size:.75rem;padding:.15rem .55rem;border-radius:99px;margin-left:.5rem;vertical-align:middle;font-weight:600}
 .apply-sw{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;margin-bottom:1.25rem}
 .sw{display:flex;align-items:center;gap:.6rem;cursor:pointer;flex:none}
 .sw input{display:none}.sw span{width:46px;height:26px;border-radius:13px;background:#ccc;position:relative;transition:background .2s}
@@ -835,6 +841,16 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
   <div class="mn-head"><div><div class="eyebrow">Homepage</div><h2 class="title" style="margin:0">홈페이지 설정</h2></div></div>
   <div class="site-card apply-sw"><div><h3>참가 신청 받기</h3><p class="note" style="margin:.25rem 0 0">끄면 홈페이지 버튼이 '신청 마감'으로 바뀌고 신청서가 닫힙니다. 아래 두 링크는 마감 중에도 열려 있습니다.<br>주니어 신청 링크: <a href="https://off-record.kr/apply/junior" target="_blank" style="color:var(--ac)">off-record.kr/apply/junior</a><br>추가 신청 링크: <a href="https://off-record.kr/apply/late" target="_blank" style="color:var(--ac)">off-record.kr/apply/late</a> <small>(마감 뒤 개별 안내용)</small></p></div>
     <label class="sw"><input type="checkbox" id="applyOpen" onchange="setApplyOpen(this)"><span></span><b id="applyOpenTxt">마감</b></label></div>
+  <div class="site-card nt-card"><h3>신청 알림 받을 이메일<span class="nt-on" id="ntState"></span></h3>
+    <p class="note" style="margin:.25rem 0 0">새 참가 신청이 들어오면 여기 있는 사람 모두에게 메일이 갑니다. 관리자가 직접 등록한 참가자는 알리지 않습니다.</p>
+    <div class="nt-list" id="ntList"></div>
+    <div class="site-form"><div class="nt-add"><input id="ntEmail" type="email" placeholder="이메일 주소" onkeydown="if(event.key==='Enter')ntAdd()"><button class="mn-btn" onclick="ntAdd()">추가</button></div></div>
+    <details class="nt-adv" id="ntAdv"><summary>발송 설정 (Resend)</summary><div class="site-form">
+      <div><label>보내는 주소</label><input id="ntSender"></div>
+      <div style="margin-top:.75rem"><label>Resend API 키 <small id="ntKeyTxt" style="font-weight:400"></small></label><input id="ntKey" type="password" placeholder="re_… (바꿀 때만 입력)" autocomplete="off"></div>
+      <div class="mn-actions" style="margin-top:.75rem"><span id="ntMsg" style="margin-right:auto;font-size:.82rem;color:var(--tl)"></span><button class="mn-btn ghost" onclick="ntTest()">테스트 메일</button><button class="mn-btn" onclick="ntSave(true)">저장</button></div>
+    </div></details>
+  </div>
   <div class="site-grid">
     <div class="site-card">
       <h3>히어로 배경</h3>
@@ -1265,6 +1281,7 @@ async function loadApps(){D.apps=await rpc('otr_app_list');RENDER.apps();}
 async function loadAll(){
   loadDecks().catch(e=>{$('v-run').innerHTML='<div class="mn-empty">진행 장표를 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   loadSite().catch(e=>{$('hMsg').textContent='설정을 불러오지 못했습니다. ('+e.message+')';});
+  ntLoad().catch(e=>{$('ntMsg').textContent='알림 설정을 불러오지 못했습니다. ('+e.message+')';});
   loadSurveys().catch(e=>{const b=$('v-surveys');if(b)b.innerHTML='<div class="mn-empty">설문을 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   loadMembers().catch(e=>{const b=$('v-members');if(b)b.innerHTML='<div class="mn-empty">명단을 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   loadApps().catch(e=>{$('v-apps').innerHTML='<tr><td style="padding:2rem;color:var(--tl)">신청 내역을 불러오지 못했습니다. ('+esc(e.message)+')</td></tr>';});
@@ -1493,6 +1510,24 @@ function heroPrev(){
 $('hType').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));heroPrev();});
 ['h_image','h_video','h_poster','h_dim','h_pos'].forEach(id=>$(id).addEventListener('input',heroPrev));
 async function loadSite(){const r=await fetch(SU+'/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);const st=await r.json();if(st&&st.hero){if(st.hero.upload&&!st.hero.image){try{const b=await (await fetch(SU+'/rest/v1/rpc/otr_public_hero',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'})).json();if(b){heroUpSrc='data:image/jpeg;base64,'+b;$('hUpTxt').textContent='올린 사진 사용 중';}}catch(e){}}heroFill(st.hero);}const o=!!(st&&st.apply&&st.apply.open);$('applyOpen').checked=o;$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}
+/* ---- 신청 알림 이메일 ---- */
+let NT={emails:[],sender:'',key:null};
+function ntDraw(){$('ntList').innerHTML=NT.emails.length?NT.emails.map((e,i)=>`<span class="nt-chip">${esc(e)}<button title="삭제" onclick="ntDel(${i})">×</button></span>`).join(''):'<span class="note" style="margin:0">아직 없습니다.</span>';
+  $('ntSender').value=NT.sender;$('ntKeyTxt').textContent=NT.key?'(저장됨 ····'+NT.key+')':'(아직 없음)';
+  const on=NT.key&&NT.emails.length;const st=$('ntState');st.textContent=on?'켜짐':'꺼짐';st.style.background=on?'rgba(60,160,90,.15)':'rgba(0,0,0,.06)';st.style.color=on?'#2f8a4c':'var(--tl)';
+  if(!NT.key)$('ntAdv').open=true;}
+async function ntLoad(){NT=await rpc('otr_notify_get',{});NT.emails=NT.emails||[];ntDraw();}
+async function ntSave(withKey){const k=withKey?$('ntKey').value.trim():'';
+  try{await rpc('otr_notify_set',{emails:NT.emails,sender:$('ntSender').value.trim()||null,rkey:k||null});$('ntKey').value='';await ntLoad();$('ntMsg').textContent='저장했습니다.';}catch(e){$('ntMsg').textContent='저장 실패: '+e.message;await ntLoad().catch(()=>{});}}
+function ntAdd(){const e=$('ntEmail').value.trim();if(!e)return;if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alert('이메일 형식을 확인하세요.');return;}
+  if(NT.emails.includes(e))return;NT.emails.push(e);$('ntEmail').value='';ntSave(false);}
+function ntDel(i){if(!confirm(NT.emails[i]+' 주소를 알림에서 뺄까요?'))return;NT.emails.splice(i,1);ntSave(false);}
+async function ntTest(){const m=$('ntMsg');m.textContent='보내는 중…';
+  try{const id=await rpc('otr_notify_test',{});let r=null;for(let i=0;i<8&&!r;i++){await new Promise(z=>setTimeout(z,1000));r=await rpc('otr_notify_result',{rid:id});}
+    if(!r)m.textContent='요청은 보냈습니다. 메일함을 확인하세요.';
+    else if(r.status>=200&&r.status<300)m.textContent='테스트 메일을 보냈습니다. 메일함을 확인하세요.';
+    else{let msg=r.body;try{msg=JSON.parse(r.body).message||msg}catch(e){}m.textContent='발송 실패 ('+(r.status||'오류')+'): '+msg;}
+  }catch(e){m.textContent='발송 실패: '+e.message;}}
 async function setApplyOpen(el){const o=el.checked;try{await rpc('otr_set_setting',{skey:'apply',sval:{open:o}});$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}catch(e){el.checked=!o;alert('저장 실패: '+e.message);}}
 async function saveHero(){
   const h=heroForm();
