@@ -679,7 +679,7 @@ function latePass(sc){
   const t=new Date(),today=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
   const up=Array.isArray(sc)&&sc.length?sc.filter(r=>!r.event_date||r.event_date>=today).sort((a,b)=>a.salon_no-b.salon_no):null;
   const left=up?up.length:99,sel=$('#f-pass').value,ok=LATE_PASSES.filter(p=>p.n<=left);
-  $('#f-pass').innerHTML='<option value="">선택해 주세요</option>'+LATE_PASSES.map(p=>p.n<=left?`<option${p.t===sel?' selected':''}>${p.t}</option>`:`<option disabled>${p.t} (마감)</option>`).join('');
+  $('#f-pass').innerHTML='<option value="">선택해 주세요</option>'+ok.map(p=>`<option${p.t===sel?' selected':''}>${p.t}</option>`).join('');
   $('#apPass').textContent=ok.length?ok.map(p=>p.t).join(' / '):'추가 신청 가능한 참가권이 없습니다';
   $('#passHint').textContent=!up?'참가권을 하나 선택해 주세요.':ok.length?`남은 세션 ${left}회 (Session 0${up[0].salon_no}부터) · 참가권을 하나 선택해 주세요.`:'남은 세션이 적어 추가 신청을 받지 않습니다.';
 }
