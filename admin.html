@@ -683,6 +683,11 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
 .nt-chip button{border:0;background:none;color:var(--tl);cursor:pointer;font-size:1rem;line-height:1}
 .nt-add{display:flex;gap:.5rem}.nt-add input{flex:1}.nt-adv{margin-top:1rem}.nt-adv summary{cursor:pointer;font-size:.85rem;color:var(--tl)}
 .nt-adv .site-form{margin-top:.75rem}.nt-on{font-size:.75rem;padding:.15rem .55rem;border-radius:99px;margin-left:.5rem;vertical-align:middle;font-weight:600}
+.inq-n{display:none;margin-left:.35rem;min-width:1.2rem;padding:0 .35rem;border-radius:99px;background:#C0392B;color:#fff;font-size:.68rem;line-height:1.2rem;text-align:center}
+.inq-st{font-size:.72rem;font-weight:700;padding:.15rem .55rem;border-radius:99px;white-space:nowrap}
+.inq-st.new{background:rgba(192,57,43,.12);color:#B23B3C}.inq-st.done{background:rgba(20,20,20,.06);color:var(--tl)}
+.inq-ct{font-size:.85rem;color:var(--tl);margin-left:.5rem;font-weight:400}
+.inq-memo{width:100%;min-height:70px;padding:.6rem .8rem;border:1px solid var(--bd);border-radius:var(--r-sm);font:inherit;font-size:.9rem;background:var(--bg);resize:vertical}
 .apply-sw{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;margin-bottom:1.25rem}
 .sw{display:flex;align-items:center;gap:.6rem;cursor:pointer;flex:none}
 .sw input{display:none}.sw span{width:46px;height:26px;border-radius:13px;background:#ccc;position:relative;transition:background .2s}
@@ -805,7 +810,7 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
 </div></div>
 <header class="admin-bar"><span><b class="lg">OFF&nbsp;<span class="the">THE</span>&nbsp;RECORD SALON</b><small>ADMIN</small></span>
 <nav class="tabs" id="tabs">
-  <button data-tab="notes" class="on">운영 기록</button><button data-tab="apps">명단</button><button data-tab="surveys">설문</button><button data-tab="speakers">일정·연사</button><button data-tab="fees">예산 관리</button><button data-tab="run">진행</button><button data-tab="site">홈페이지</button>
+  <button data-tab="notes" class="on">운영 기록</button><button data-tab="apps">명단</button><button data-tab="inq">문의<span class="inq-n" id="inqN"></span></button><button data-tab="surveys">설문</button><button data-tab="speakers">일정·연사</button><button data-tab="fees">예산 관리</button><button data-tab="run">진행</button><button data-tab="site">홈페이지</button>
 </nav><span class="bar-r"><select id="seasonSel" class="season-sel" onchange="setSeason(this.value)" title="시즌 선택"><option value="1">Season 1</option></select><a href="index.html">← 사이트로</a><a href="#" onclick="logout();return false">로그아웃</a></span></header>
 
 <div class="panel" id="p-surveys"><section class="section"><div class="container" id="v-surveys"><div class="mn-empty">불러오는 중…</div></div></section></div>
@@ -831,6 +836,12 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
   <div class="msg-grid" id="v-messages"></div>
 </div></section></div>
 
+<div class="panel" id="p-inq"><section class="section"><div class="container">
+  <div class="mn-head"><div><div class="eyebrow">Inquiry</div><h2 class="title" style="margin:0">문의</h2></div><div class="chips" id="inqChips"></div></div>
+  <p class="note">홈페이지 '문의하기'로 들어온 내용입니다. 새 문의는 알림 메일로도 갑니다. 연락처가 이메일이면 알림 메일에서 바로 답장할 수 있습니다.</p>
+  <div class="mn-list" id="v-inq"><div class="mn-empty">불러오는 중…</div></div>
+</div></section></div>
+
 <div class="panel" id="p-run"><section class="section"><div class="container">
   <div class="mn-head"><div><div class="eyebrow">Run</div><h2 class="title" style="margin:0">진행 장표</h2></div><div class="chips" id="runChips"></div></div>
   <p class="note">세션 당일 프로젝터에 띄우는 장표입니다. '띄우기'를 누르면 전체 화면으로 열립니다. → 다음 · ← 이전 · M 목차 · 숫자 키 주제 이동 · Esc 닫기<br>'PDF'를 누르면 인쇄 창이 뜹니다. 대상을 <b>'PDF로 저장'</b>으로 고르면 장표가 PDF로 저장됩니다. <button class="lnk" onclick="runPdf('all')">①~④ 전체를 PDF 한 파일로</button><br>각 장표의 마지막 장에서 → 를 누르면 다음 순서(① → ② → ③ → ④)로 바로 이어집니다. 첫 장에서 ← 를 누르면 이전 순서로 돌아갑니다.</p>
@@ -841,8 +852,8 @@ footer{background:var(--dk)}footer p{color:rgba(237,230,214,.35)}
   <div class="mn-head"><div><div class="eyebrow">Homepage</div><h2 class="title" style="margin:0">홈페이지 설정</h2></div></div>
   <div class="site-card apply-sw"><div><h3>참가 신청 받기</h3><p class="note" style="margin:.25rem 0 0">끄면 홈페이지 버튼이 '신청 마감'으로 바뀌고 신청서가 닫힙니다. 아래 두 링크는 마감 중에도 열려 있습니다.<br>주니어 신청 링크: <a href="https://off-record.kr/apply/junior" target="_blank" style="color:var(--ac)">off-record.kr/apply/junior</a><br>추가 신청 링크: <a href="https://off-record.kr/apply/late" target="_blank" style="color:var(--ac)">off-record.kr/apply/late</a> <small>(마감 뒤 개별 안내용)</small></p></div>
     <label class="sw"><input type="checkbox" id="applyOpen" onchange="setApplyOpen(this)"><span></span><b id="applyOpenTxt">마감</b></label></div>
-  <div class="site-card nt-card"><h3>신청 알림 받을 이메일<span class="nt-on" id="ntState"></span></h3>
-    <p class="note" style="margin:.25rem 0 0">새 참가 신청이 들어오면 여기 있는 사람 모두에게 메일이 갑니다. 관리자가 직접 등록한 참가자는 알리지 않습니다.</p>
+  <div class="site-card nt-card"><h3>알림 받을 이메일 (신청·문의)<span class="nt-on" id="ntState"></span></h3>
+    <p class="note" style="margin:.25rem 0 0">새 참가 신청이나 홈페이지 문의가 들어오면 여기 있는 사람 모두에게 메일이 갑니다. 관리자가 직접 등록한 참가자는 알리지 않습니다.</p>
     <div class="nt-list" id="ntList"></div>
     <div class="site-form"><div class="nt-add"><input id="ntEmail" type="email" placeholder="이메일 주소" onkeydown="if(event.key==='Enter')ntAdd()"><button class="mn-btn" onclick="ntAdd()">추가</button></div></div>
     <details class="nt-adv" id="ntAdv"><summary>발송 설정 (Resend)</summary><div class="site-form">
@@ -1281,6 +1292,7 @@ async function loadApps(){D.apps=await rpc('otr_app_list');RENDER.apps();}
 async function loadAll(){
   loadDecks().catch(e=>{$('v-run').innerHTML='<div class="mn-empty">진행 장표를 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   loadSite().catch(e=>{$('hMsg').textContent='설정을 불러오지 못했습니다. ('+e.message+')';});
+  loadInq().catch(e=>{$('v-inq').innerHTML='<div class="mn-empty">문의를 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   ntLoad().catch(e=>{$('ntMsg').textContent='알림 설정을 불러오지 못했습니다. ('+e.message+')';});
   loadSurveys().catch(e=>{const b=$('v-surveys');if(b)b.innerHTML='<div class="mn-empty">설문을 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
   loadMembers().catch(e=>{const b=$('v-members');if(b)b.innerHTML='<div class="mn-empty">명단을 불러오지 못했습니다. ('+esc(e.message)+')</div>';});
@@ -1302,6 +1314,7 @@ document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
   try{sessionStorage.setItem('otr_tab',b.dataset.tab)}catch(e){}
   scrollTo(0,0);
   /* 명단·예산 탭을 열 때마다 최신 명단을 다시 불러옴 (다른 운영진이 바꾼 내용 반영) */
+  if(PW&&b.dataset.tab==='inq')loadInq().catch(()=>{});
   if(PW&&['apps','fees'].includes(b.dataset.tab)){loadApps().catch(()=>{});if(b.dataset.tab==='fees')load('fees').catch(()=>{});}
 });
 try{let t=sessionStorage.getItem('otr_tab');if(t==='schedule')t='speakers';if(['actions','decisions','plan'].includes(t)){recSub(t);t='notes';}else recSub(sessionStorage.getItem('otr_sub')||'actions');if(t)document.querySelector(`#tabs [data-tab="${t}"]`)?.click();}catch(e){}
@@ -1510,6 +1523,23 @@ function heroPrev(){
 $('hType').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('hType').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));heroPrev();});
 ['h_image','h_video','h_poster','h_dim','h_pos'].forEach(id=>$(id).addEventListener('input',heroPrev));
 async function loadSite(){const r=await fetch(SU+'/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'});if(!r.ok)throw new Error(r.status);const st=await r.json();if(st&&st.hero){if(st.hero.upload&&!st.hero.image){try{const b=await (await fetch(SU+'/rest/v1/rpc/otr_public_hero',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:'{}'})).json();if(b){heroUpSrc='data:image/jpeg;base64,'+b;$('hUpTxt').textContent='올린 사진 사용 중';}}catch(e){}}heroFill(st.hero);}const o=!!(st&&st.apply&&st.apply.open);$('applyOpen').checked=o;$('applyOpenTxt').textContent=o?'신청 받는 중':'마감';}
+/* ---- 문의 ---- */
+let INQ=[],inqF='all';
+async function loadInq(){INQ=await rpc('otr_inq_list',{})||[];renderInq();}
+function renderInq(){const nNew=INQ.filter(x=>x.status!=='답변 완료').length;const b=$('inqN');b.textContent=nNew;b.style.display=nNew?'inline-block':'none';
+  $('inqChips').innerHTML=[['all','전체 '+INQ.length],['new','답변 전 '+nNew],['done','답변 완료 '+(INQ.length-nNew)]].map(([k,t])=>`<button class="chip${inqF===k?' on':''}" onclick="inqF='${k}';renderInq()">${t}</button>`).join('');
+  const L=INQ.filter(x=>inqF==='all'||(inqF==='done')===(x.status==='답변 완료'));
+  $('v-inq').innerHTML=L.length?L.map(x=>{const d=new Date(x.created_at),done=x.status==='답변 완료',mail=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x.contact);
+    return `<div class="mn-item" id="inq-${x.id}"><div class="mn-sum" onclick="this.parentNode.classList.toggle('open')"><div class="mn-date">${d.getMonth()+1}.${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}</div>
+      <div><div class="mn-title">${esc(x.name)}<span class="inq-ct">${esc(x.contact)}</span></div><div class="mn-att">${esc(x.message.slice(0,70))}${x.message.length>70?'…':''}</div></div>
+      <span class="inq-st ${done?'done':'new'}">${done?'답변 완료':'답변 전'}</span></div>
+      <div class="mn-body"><h5>문의 내용</h5><pre>${esc(x.message)}</pre>
+        <h5>운영 메모</h5><textarea class="inq-memo" id="inqm-${x.id}" placeholder="누가 어떻게 답했는지 등">${esc(x.memo||'')}</textarea>
+        <div class="mn-actions">${mail?`<a class="mn-btn ghost" href="mailto:${esc(x.contact)}?subject=${encodeURIComponent('[OFF THE RECORD SALON] 문의 답변')}">메일로 답장</a>`:''}
+          <button class="mn-btn ghost" onclick="inqDel('${x.id}')">삭제</button><button class="mn-btn ghost" onclick="inqSave('${x.id}')">메모 저장</button>
+          <button class="mn-btn" onclick="inqSave('${x.id}','${done?'새 문의':'답변 완료'}')">${done?'답변 전으로':'답변 완료'}</button></div></div></div>`;}).join(''):'<div class="mn-empty">'+(INQ.length?'해당하는 문의가 없습니다.':'아직 들어온 문의가 없습니다.')+'</div>';}
+async function inqSave(id,st){try{await rpc('otr_inq_update',{rid:id,new_status:st||null,new_memo:$('inqm-'+id).value});const open=$('inq-'+id).classList.contains('open');await loadInq();if(open&&!st)$('inq-'+id)?.classList.add('open');}catch(e){alert('저장 실패: '+e.message);}}
+async function inqDel(id){if(!confirm('이 문의를 삭제할까요? 되돌릴 수 없습니다.'))return;try{await rpc('otr_inq_delete',{rid:id});await loadInq();}catch(e){alert('삭제 실패: '+e.message);}}
 /* ---- 신청 알림 이메일 ---- */
 let NT={emails:[],sender:'',key:null};
 function ntDraw(){$('ntList').innerHTML=NT.emails.length?NT.emails.map((e,i)=>`<span class="nt-chip">${esc(e)}<button title="삭제" onclick="ntDel(${i})">×</button></span>`).join(''):'<span class="note" style="margin:0">아직 없습니다.</span>';
