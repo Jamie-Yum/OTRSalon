@@ -555,6 +555,7 @@ body::after{display:none}
 .ov-sch b{font-family:'Inter Tight',sans-serif;font-weight:600;color:var(--cr)}
 .ov-sch small{display:block;color:rgba(237,230,214,.5);font-size:.78rem}
 .ov-sch .tba{color:rgba(237,230,214,.45)}
+.ov-sch li.past{opacity:.35;filter:grayscale(1)}.ov-sch li.past b{text-decoration:line-through;text-decoration-thickness:1px}
 @media(max-width:600px){.ov{padding:1.25rem 1.1rem}.ov-list div{grid-template-columns:52px 1fr}.ov-sch li{grid-template-columns:80px 1fr}}
 .lp{position:fixed;inset:0;z-index:99998;pointer-events:none;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 .lp circle{fill:none;stroke-width:4}
@@ -744,11 +745,12 @@ form.addEventListener('submit',async e=>{
     if(LATE)latePass(sc);
     const box=document.getElementById('ovSch');
     if(!Array.isArray(sc)||!sc.length){box.innerHTML='<li class="tba">일정은 추후 안내드립니다.</li>';return;}
+    const t=new Date(),today=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
     box.innerHTML=sc.sort((a,b)=>a.salon_no-b.salon_no).map(r=>{
-      const d=r.event_date?new Date(r.event_date+'T00:00'):null;
+      const d=r.event_date?new Date(r.event_date+'T00:00'):null,done=r.event_date&&r.event_date<today;
       const date=d?`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()} (${W[d.getDay()]})`:`${r.year||''}.${r.month||''}`;
       const h=(sp||[]).find(x=>x.salon_no===r.salon_no);
-      return `<li><span><b>Session 0${r.salon_no}</b><small>${esc(date)}</small></span><span>${h?`${esc(h.name)} <small>${esc(h.role||'')}</small>`:'<span class="tba">연사 곧 공개</span>'}</span></li>`;
+      return `<li${done?' class="past"':''}><span><b>Session 0${r.salon_no}</b><small>${esc(date)}</small></span><span>${h?`${esc(h.name)} <small>${esc(h.role||'')}${done?' · 종료된 세션':''}</small>`:'<span class="tba">연사 곧 공개</span>'}</span></li>`;
     }).join('');
   });
 })();
