@@ -1175,11 +1175,11 @@ async function appCopy(kind){
   try{await navigator.clipboard.writeText(t);}catch(e){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();}
   $('selMsg').textContent=`${L.length}명 복사됨`;setTimeout(()=>$('selMsg').textContent='',2000);
 }
-let feeSess=0;const JR_PRICE=12,isJr=r=>/주니어/.test(r.pass||'');
+let feeSess=0;const JR_PRICE=12,isJr=r=>/주니어/.test(r.pass||''),P3_PRICE=20,is3=r=>/3회권/.test(r.pass||'');
 function budget(){
   const s=(D.seasons||[]).find(x=>x.season_no===SEASON)||{};
   const dues=(D.apps||[]).filter(r=>inS(r)&&(r.status==='확정'||(r.status==='취소'&&r.paid_date))).sort((a,b)=>(a.paid_date||'9').localeCompare(b.paid_date||'9'));
-  const fee=r=>(isJr(r)?JR_PRICE:(s.price||0))*1e4;
+  const fee=r=>(isJr(r)?JR_PRICE:is3(r)?P3_PRICE:(s.price||0))*1e4;
   const n=dues.filter(r=>r.status==='확정'&&!r.refunded).length,inc=dues.filter(r=>!r.refunded).reduce((t,r)=>t+fee(r),0);
   const fees=(D.fees||[]).filter(inS),amt=r=>(r.fee||0)+(r.gift||0);
   return {s,dues,n,inc,fee,fees,out:fees.filter(r=>r.status!=='보류').reduce((t,r)=>t+amt(r),0),paid:fees.filter(r=>r.status==='지급 완료').reduce((t,r)=>t+amt(r),0)};
@@ -1189,11 +1189,13 @@ let bpEdit=false,bpDraft=null;
 const wonF=v=>(v||0).toLocaleString()+'원',sgn=v=>(v>=0?'+':'')+wonF(v),manF=v=>(v>=0?'+':'')+Math.round(v/1e4).toLocaleString()+'만원';
 function bpCalc(){
   const B=budget(),S=B.s,bg=S.budget||{income:[],expense:[]},price=(S.price||0)*1e4;
-  const A=(D.apps||[]).filter(r=>inS(r)),cnt=(f,st)=>A.filter(r=>f(r)&&r.status===st&&!r.refunded).length,gn=r=>!isJr(r);
+  const A=(D.apps||[]).filter(r=>inS(r)),cnt=(f,st)=>A.filter(r=>f(r)&&r.status===st&&!r.refunded).length,gn=r=>!isJr(r)&&!is3(r);
   const pend=cnt(gn,'접수'),gc=cnt(gn,'확정'),jc=cnt(isJr,'확정'),jp=cnt(isJr,'접수');
   const gen={name:`일반 참가비 (${S.price||0}만원)`,sub:`확정 ${gc}명 · 접수 ${pend}명`,conf:gc*price,plan:(gc+pend)*price,auto:1};
   const jr=jc+jp?[{name:`리피움 주니어 참가비 (${JR_PRICE}만원) · 신청 링크`,sub:`확정 ${jc}명 · 접수 ${jp}명`,conf:jc*JR_PRICE*1e4,plan:(jc+jp)*JR_PRICE*1e4,auto:1}]:[];
-  const inc=[gen,...jr,...(bg.income||[])],exp=bg.expense||[];
+  const tc=cnt(is3,'확정'),tp=cnt(is3,'접수');
+  const p3=tc+tp?[{name:`3회권 참가비 (${P3_PRICE}만원) · 추가 신청 링크`,sub:`확정 ${tc}명 · 접수 ${tp}명`,conf:tc*P3_PRICE*1e4,plan:(tc+tp)*P3_PRICE*1e4,auto:1}]:[];
+  const inc=[gen,...jr,...p3,...(bg.income||[])],exp=bg.expense||[];
   const t=(L,k)=>L.reduce((a,r)=>a+(Number(r[k])||0),0);
   return {inc,exp,pend,ic:t(inc,'conf'),ip:t(inc,'plan'),ec:t(exp,'conf'),ep:t(exp,'plan')};
 }
@@ -1634,7 +1636,7 @@ const RENDER={
     $('bdPlan').innerHTML=bpHtml();
     $('v-dues').innerHTML=`<thead><tr><th>이름</th><th>소속 / 역할</th><th>초대자</th><th>상태</th><th>금액</th><th>입금일</th><th>환불</th></tr></thead><tbody>${
       B.dues.map(r=>`<tr class="${r.refunded?'refund':''}"><td class="nw"><b>${esc(r.name)}</b></td><td>${esc((r.role||'').split('\n')[0])}</td><td class="nw">${invTag(r.inviter)}</td><td class="nw">${esc(r.status)}</td>
-      <td class="nw">${r.refunded?'<s>'+won(B.fee(r))+'</s>':won(B.fee(r))}${isJr(r)?' <small style="color:var(--tl)">주니어</small>':''}</td>
+      <td class="nw">${r.refunded?'<s>'+won(B.fee(r))+'</s>':won(B.fee(r))}${isJr(r)?' <small style="color:var(--tl)">주니어</small>':is3(r)?' <small style="color:var(--tl)">3회권</small>':''}</td>
       <td><input type="date" value="${r.paid_date||''}" onchange="appUpdate('${r.id}',{new_paid_date:this.value})"></td>
       <td><input type="checkbox" ${r.refunded?'checked':''} onchange="appUpdate('${r.id}',{new_refunded:this.checked})"></td></tr>`).join('')
       ||'<tr><td colspan="7" style="text-align:center;color:var(--tl);padding:2rem">확정(입금 완료)된 참가자가 없습니다. 명단 탭에서 상태를 확정으로 바꾸면 여기에 나타납니다.</td></tr>'

@@ -683,6 +683,9 @@ if(JUNIOR){
   showForm();
 }else if(LATE){
   $('#apDesc').innerHTML='추가 신청 페이지입니다.<br>참가가 확정되면 세션마다 연사 소개와 함께 사전 질문을 따로 받습니다.';
+  $('#apPass').textContent='1 Season Pass (4회권) · 25만원 / 3회권 · 20만원';
+  $('#f-pass').innerHTML='<option value="">선택해 주세요</option><option>1 Season (4회권) · 25만원</option><option>3회권 · 20만원</option>';
+  $('#passHint').textContent='참가권을 하나 선택해 주세요.';
   showForm();
 }else{
   fetch('https://dvlrzbckneucpvlacdll.supabase.co/rest/v1/rpc/otr_public_settings',{method:'POST',headers:{apikey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR2bHJ6YmNrbmV1Y3B2bGFjZGxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ5ODE0OTUsImV4cCI6MjA5MDU1NzQ5NX0.ofzGfyjndiT-FAIcG9TCFtUSXsagTBYOnhsP91vx0sE','Content-Type':'application/json'},body:'{}'})
